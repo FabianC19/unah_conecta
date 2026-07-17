@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState,useEffect } from "react";
+import { bitacoraService } from "../../../services/bitacora.service";
 import { FileSpreadsheet, Search, Filter, ShieldAlert, History, Database, User, Calendar, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
@@ -91,10 +92,38 @@ const initialLogs: LogEntry[] = [
 ];
 
 export function Logs() {
-  const [logs] = useState<LogEntry[]>(initialLogs);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
+
+const cargarBitacora = async () => {
+  try {
+    const data = await bitacoraService.obtenerTodas();
+
+    const registros = data.map((item) => ({
+      id: item.id_bitacora.toString(),
+      user: item.usuario,
+      role: item.correo,
+      action: item.accion,
+      category: "Seguridad",
+      date: new Date(item.fecha).toLocaleString(),
+      ip: "-",
+      details: item.accion,
+      status: "Exitoso",
+    }));
+
+    setLogs(registros);
+
+  } catch (error) {
+    console.error(error);
+    toast.error("No se pudo cargar la bitácora");
+  }
+};
+  useEffect(() => {
+  cargarBitacora();
+}, []);
   const filteredLogs = logs.filter((log) => {
     const matchesSearch =
       log.user.toLowerCase().includes(search.toLowerCase()) ||
